@@ -1,0 +1,9 @@
+# Build output, local data and secrets stay out of the image's build context.
+target
+data
+.env
+*.db
+*.db-*
+Dockerfile
+.dockerignore
+docker-compose.yml

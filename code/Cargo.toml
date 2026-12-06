@@ -1,0 +1,142 @@
+[package]
+name = "task-board"
+version = "1.1.1"
+edition = "2024"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+leptos = "0.8.23"
+leptos_router = "0.8.17"
+leptos_meta = "0.8.7"
+serde = { version = "1.0.229", features = ["derive"] }
+thiserror = "2.0.21"
+webauthn-rs-proto = "0.6.2"
+yrs = "0.28.2"
+pulldown-cmark = { version = "0.13.6", default-features = false, features = ["html"] }
+# Live-room events (JSON text frames) on both sides; Leptos and yrs already use it.
+serde_json = "1.0.151"
+
+# Browser (hydrate) only
+console_error_panic_hook = { version = "0.1.7", optional = true }
+wasm-bindgen = { version = "0.2.130", optional = true }
+wasm-bindgen-futures = { version = "0.4.80", optional = true }
+js-sys = { version = "0.3.107", optional = true }
+# Not optional: element types appear in code shared by both builds (`app::focus`). The
+# server build compiles it anyway, as a Leptos dependency, and never calls the DOM.
+web-sys = { version = "0.3.107", features = [
+    "Window",
+    "Location",
+    "Navigator",
+    "Clipboard",
+    "CredentialsContainer",
+    "CredentialCreationOptions",
+    "CredentialRequestOptions",
+    "PublicKeyCredential",
+    "DomException",
+    "Document",
+    "WebSocket",
+    "BinaryType",
+    "MessageEvent",
+    "CloseEvent",
+    "Event",
+    "InputEvent",
+    "KeyboardEvent",
+    "HtmlTextAreaElement",
+    "HtmlInputElement",
+    "Element",
+    "DomRect",
+    "Storage",
+    "HtmlElement",
+    "HtmlCollection",
+    "FocusOptions",
+    "CssStyleDeclaration",
+] }
+
+# Server (ssr) only
+leptos_axum = { version = "0.8.10", optional = true }
+axum = { version = "0.8.9", features = ["ws"], optional = true }
+tokio = { version = "1.54.1", features = ["rt-multi-thread", "macros", "fs", "net", "time", "sync", "signal"], optional = true }
+sqlx = { version = "0.9.1", default-features = false, features = ["runtime-tokio", "sqlite", "migrate", "macros"], optional = true }
+dotenvy = { version = "0.15.7", optional = true }
+tracing = { version = "0.1.44", optional = true }
+tracing-subscriber = { version = "0.3.23", features = ["env-filter"], optional = true }
+webauthn-rs = { version = "0.6.2", features = ["danger-allow-state-serialisation"], optional = true }
+tower-sessions = { version = "0.15.0", optional = true }
+tower-sessions-sqlx-store = { version = "0.16.0", features = ["sqlite"], optional = true }
+uuid = { version = "1.29.3", features = ["v4", "serde"], optional = true }
+resvg = { version = "0.50.0", default-features = false, features = ["text"], optional = true }
+jiff = { version = "1.1.0", optional = true }
+zip = { version = "9.9.0", default-features = false, features = ["deflate"], optional = true }
+# The About page fetches the project README from GitHub.
+reqwest = { version = "0.13.5", default-features = false, features = ["rustls"], optional = true }
+
+[dev-dependencies]
+webauthn-authenticator-rs = { version = "0.6.2", features = ["softpasskey"] }
+# Drives the sign-in middleware in tests (`ServiceExt::oneshot`); axum already uses it.
+tower = { version = "0.5.3", features = ["util"] }
+
+[features]
+hydrate = [
+    "leptos/hydrate",
+    "dep:console_error_panic_hook",
+    "dep:wasm-bindgen",
+    "dep:wasm-bindgen-futures",
+    "dep:js-sys",
+    "webauthn-rs-proto/wasm",
+]
+ssr = [
+    "dep:leptos_axum",
+    "dep:axum",
+    "dep:tokio",
+    "dep:sqlx",
+    "dep:dotenvy",
+    "dep:tracing",
+    "dep:tracing-subscriber",
+    "dep:webauthn-rs",
+    "dep:tower-sessions",
+    "dep:tower-sessions-sqlx-store",
+    "dep:resvg",
+    "dep:jiff",
+    "dep:zip",
+    "dep:reqwest",
+    "dep:uuid",
+    "leptos/ssr",
+    "leptos_meta/ssr",
+    "leptos_router/ssr",
+]
+
+# Size-optimized profile for the WASM bundle in release builds.
+[profile.wasm-release]
+inherits = "release"
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+
+[package.metadata.leptos]
+output-name = "task-board"
+site-root = "target/site"
+site-pkg-dir = "pkg"
+style-file = "style/main.css"
+# The CSS, JS and WASM get a content hash in their names (task-board.<hash>.css), so a
+# cache such as Cloudflare's never serves an old copy after a deploy. The server reads
+# the hashes from hash.txt beside its binary, and only with LEPTOS_HASH_FILES=true
+# (cargo-leptos sets it for `make dev` and `make run`; the Dockerfile sets it in the image).
+hash-files = true
+assets-dir = "public"
+# Overridden by LEPTOS_SITE_ADDR in .env.
+site-addr = "127.0.0.1:3344"
+reload-port = 3001
+browserquery = "defaults"
+bin-features = ["ssr"]
+bin-default-features = false
+lib-features = ["hydrate"]
+lib-default-features = false
+lib-profile-release = "wasm-release"
+
+# Full debug info for Leptos's deeply nested view types makes the library over 4 GiB,
+# which Windows can't link. Line tables still give file and line numbers in backtraces.
+[profile.dev]
+debug = "line-tables-only"

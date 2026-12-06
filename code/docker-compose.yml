@@ -1,0 +1,18 @@
+services:
+  task-board:
+    image: andreytkach/task-board:latest
+    container_name: task-board
+    restart: unless-stopped
+    init: true
+    ports:
+      - "3344:3344"
+    environment:
+      RP_ID: tasks.devatk.org
+      RP_ORIGIN: https://tasks.devatk.org
+      TZ: Europe/Paris
+      RUST_LOG: info,sqlx=warn
+    volumes:
+      - task-board-data:/data
+
+volumes:
+  task-board-data:
